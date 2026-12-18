@@ -33,8 +33,14 @@ namespace Netamite.Network.Packet {
             for(int i = 0; i < types.Length; i++) {
                 Type type = types[i];
                 if(type == null) continue;
-                if(type.IsAbstract || type.ContainsGenericParameters) continue;
-                if(!typeof(NetPacket).IsAssignableFrom(type)) continue; // Way cheaper than asking every type for its attributes
+                try {
+                    if(type.IsAbstract || type.ContainsGenericParameters) continue;
+                    if(!typeof(NetPacket).IsAssignableFrom(type)) continue; // Way cheaper than asking every type for its attributes
+                } catch(Exception) {
+                    // Mono has to fully load the type for this check. Types whose fields reference assemblies that are not there
+                    // (e.g. UI / platform assemblies on a dedicated server) fail to load, they can't be packets anyway, so skip them
+                    continue;
+                }
 
                 byte id = getPacketType(type);
                 if(id <= 0) continue;

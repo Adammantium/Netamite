@@ -94,14 +94,20 @@ namespace Netamite.Converter {
             bool found = false;
             foreach(Type t in types) {
                 if(t == null) continue;
-                Type baseType = t.BaseType;
-                if(baseType == null) continue;
-                if(!baseType.IsGenericType) continue;
-                if(t.ContainsGenericParameters) continue;
-                if(t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StaticDataConverter<>)) continue;
-                if(baseType.GetGenericTypeDefinition() != typeof(DataConverterInterface<>)) continue;
+                Type baseType;
+                Type valueType;
+                try {
+                    baseType = t.BaseType;
+                    if(baseType == null) continue;
+                    if(!baseType.IsGenericType) continue;
+                    if(t.ContainsGenericParameters) continue;
+                    if(t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StaticDataConverter<>)) continue;
+                    if(baseType.GetGenericTypeDefinition() != typeof(DataConverterInterface<>)) continue;
 
-                Type valueType = baseType.GetGenericArguments()[0];
+                    valueType = baseType.GetGenericArguments()[0];
+                } catch(Exception) {
+                    continue; // Type references an assembly that is not there (see NetPacket.ScanForPackets), can't be a converter
+                }
                 if(converterTypes.ContainsKey(valueType)) continue;
 
                 converterTypes.Add(valueType, t);
